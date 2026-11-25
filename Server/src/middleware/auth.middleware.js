@@ -3,6 +3,9 @@ import * as userRepository from "../repositories/user.repository.js";
 export const isSessionRevisionCurrent = (sessionUser, user) => (
   sessionUser != null && user != null &&
   Number.isSafeInteger(sessionUser.sessionRevision ?? 0) &&
+  (sessionUser.sessionRevision ?? 0) >= 0 &&
+  Number.isSafeInteger(user.sessionRevision ?? 0) &&
+  (user.sessionRevision ?? 0) >= 0 &&
   (sessionUser.sessionRevision ?? 0) === (user.sessionRevision ?? 0)
 );
 
