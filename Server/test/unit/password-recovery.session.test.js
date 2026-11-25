@@ -46,5 +46,7 @@ describe("password reset session invalidation", () => {
     assert.equal(isSessionRevisionCurrent({ sessionRevision: "1" }, { sessionRevision: 1 }), false);
     assert.equal(isSessionRevisionCurrent({ sessionRevision: -1 }, { sessionRevision: 1 }), false);
     assert.equal(isSessionRevisionCurrent(null, { sessionRevision: 1 }), false);
+    assert.equal(isSessionRevisionCurrent({ sessionRevision: -1 }, { sessionRevision: -1 }), false);
+    assert.equal(isSessionRevisionCurrent({ sessionRevision: 1.5 }, { sessionRevision: 1.5 }), false);
   });
 });
