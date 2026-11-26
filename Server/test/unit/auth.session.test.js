@@ -25,6 +25,7 @@ describe("resolveSessionFromUser", () => {
       lastName: "Super",
       email: "admin@test.com",
       role: "superadmin",
+      sessionRevision: 0,
     });
     assert.equal(result.tempUser, undefined);
     assert.equal(result.memberships, undefined);
@@ -108,5 +109,32 @@ describe("resolveSessionFromUser", () => {
       () => resolveSessionFromUser(user),
       { message: "Tu cuenta no tiene ningún negocio asociado" }
     );
+  });
+});
+
+import { handleLoginResult } from "../../src/controllers/auth.controller.js";
+
+describe("login session rotation", () => {
+  const user = { id: "new-user", role: "superadmin", memberships: [] };
+  it("rotates before saving authenticated identity and discards previous context", () => {
+    const events = [];
+    const req = { session: { originalUser: { id: "old" }, regenerate(cb) {
+      events.push("rotate");
+      req.session = { save(done) { events.push("save"); done(); } };
+      cb();
+    } } };
+    const res = { status(code) { assert.equal(code, 200); return this; }, json() { events.push("respond"); } };
+    handleLoginResult(req, res, assert.fail, user, "ok");
+    assert.deepEqual(events, ["rotate", "save", "respond"]);
+    assert.equal(req.session.user.id, "new-user");
+    assert.equal(req.session.originalUser, undefined);
+  });
+  it("does not authenticate when regeneration fails", () => {
+    const error = new Error("store unavailable");
+    const req = { session: { regenerate(cb) { cb(error); } } };
+    let received;
+    handleLoginResult(req, {}, err => { received = err; }, user, "ok");
+    assert.equal(received, error);
+    assert.equal(req.session.user, undefined);
   });
 });
