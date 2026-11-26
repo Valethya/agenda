@@ -8,24 +8,29 @@ const saveSessionAndRespond = (req, res, next, statusCode, body) => {
   });
 };
 
-const handleLoginResult = (req, res, next, user, successMessage) => {
+export const handleLoginResult = (req, res, next, user, successMessage) => {
   const result = authService.resolveSessionFromUser(user);
 
-  if (result.type === "superadmin" || result.type === "single") {
-    req.session.user = result.sessionUser;
-    return saveSessionAndRespond(req, res, next, result.type === "superadmin" ? 200 : 201, {
-      status: "success",
-      message: successMessage,
-      user: result.sessionUser,
-      payload: result.sessionUser,
-    });
-  }
+  // Discard the pre-authentication session and rotate its identifier.
+  req.session.regenerate((error) => {
+    if (error) return next(error);
 
-  req.session.tempUser = result.tempUser;
-  saveSessionAndRespond(req, res, next, 200, {
-    status: "needs_selection",
-    message: "Se requiere seleccionar un negocio",
-    memberships: result.memberships,
+    if (result.type === "superadmin" || result.type === "single") {
+      req.session.user = result.sessionUser;
+      return saveSessionAndRespond(req, res, next, result.type === "superadmin" ? 200 : 201, {
+        status: "success",
+        message: successMessage,
+        user: result.sessionUser,
+        payload: result.sessionUser,
+      });
+    }
+
+    req.session.tempUser = result.tempUser;
+    return saveSessionAndRespond(req, res, next, 200, {
+      status: "needs_selection",
+      message: "Se requiere seleccionar un negocio",
+      memberships: result.memberships,
+    });
   });
 };
 
